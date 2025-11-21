@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mon CV - Portfolio</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <!-- Firebase SDK -->
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-auth-compat.js"></script>
+</head>
+<body>
+    <!-- Bouton Admin -->
+    <button id="adminToggle" class="admin-toggle">
+        <i class="fas fa-lock"></i> Mode Admin
+    </button>
+
+    <!-- Modal de connexion Admin -->
+    <div id="loginModal" class="modal">
+        <div class="modal-content">
+            <span class="close">&times;</span>
+            <h2>Connexion Admin</h2>
+
+            <!-- Option 1: Google Sign-In -->
+            <div id="googleSignInSection">
+                <button id="googleSignInBtn" class="btn-google">
+                    <i class="fab fa-google"></i> Se connecter avec Google
+                </button>
+            </div>
+
+            <!-- Séparateur -->
+            <div class="login-separator">
+                <span>ou</span>
+            </div>
+
+            <!-- Option 2: Mot de passe (fallback) -->
+            <div id="passwordSignInSection">
+                <input type="password" id="adminPassword" placeholder="Mot de passe">
+                <button id="loginBtn">Se connecter avec mot de passe</button>
+                <p class="hint">Mot de passe par défaut: admin123</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Panel Admin -->
+    <div id="adminPanel" class="admin-panel">
+        <div class="admin-header">
+            <h3>Mode Édition</h3>
+            <div>
+                <button id="addBlockBtn" class="btn-primary"><i class="fas fa-plus"></i> Ajouter un bloc</button>
+                <button id="colorSettingsBtn" class="btn-secondary"><i class="fas fa-palette"></i> Couleurs</button>
+                <button id="siteSettingsBtn" class="btn-secondary"><i class="fas fa-cog"></i> Paramètres</button>
+                <button id="saveBtn" class="btn-success"><i class="fas fa-save"></i> Sauvegarder</button>
+                <button id="exitAdminBtn" class="btn-danger"><i class="fas fa-times"></i> Quitter</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bouton Dark/Light Mode (caché par défaut) -->
+    <button id="themeToggle" class="theme-toggle" style="display: none;">
+        <i class="fas fa-moon"></i>
+    </button>
+
+    <!-- Modal Couleurs -->
+    <div id="colorModal" class="modal">
+        <div class="modal-content">
+            <span class="close">&times;</span>
+            <h2>Paramètres de couleurs</h2>
+            <div class="color-picker-group">
+                <label>Couleur d'accent (bleu principal):
+                    <input type="color" id="accentColor" value="#4a9eff">
+                </label>
+                <label>Couleur d'accent secondaire:
+                    <input type="color" id="accentSecondaryColor" value="#6b8cce">
+                </label>
+                <label>Couleur de fond principale:
+                    <input type="color" id="bgColor" value="#0a0e14">
+                </label>
+                <label>Couleur de surface:
+                    <input type="color" id="surfaceColor" value="#111720">
+                </label>
+                <label>Couleur de texte:
+                    <input type="color" id="textColor" value="#b4bdd0">
+                </label>
+            </div>
+            <div class="gradient-preview">
+                <p>Aperçu du dégradé d'accent:</p>
+                <div id="gradientPreview" class="gradient-preview-box"></div>
+            </div>
+            <button id="applyColors" class="btn-primary">Appliquer</button>
+        </div>
+    </div>
+
+    <!-- Modal Ajout de lien -->
+    <div id="linkModal" class="modal">
+        <div class="modal-content">
+            <span class="close">&times;</span>
+            <h2>Ajouter un lien</h2>
+            <div class="form-group">
+                <label>URL du lien:</label>
+                <input type="url" id="linkUrl" placeholder="https://example.com">
+            </div>
+            <div class="form-group">
+                <label>
+                    <input type="checkbox" id="linkNewTab" checked>
+                    Ouvrir dans un nouvel onglet
+                </label>
+            </div>
+            <button id="applyLink" class="btn-primary">Appliquer le lien</button>
+            <button id="removeLink" class="btn-danger" style="margin-top: 8px;">Supprimer le lien</button>
+        </div>
+    </div>
+
+    <!-- Modal Paramètres du site -->
+    <div id="siteSettingsModal" class="modal">
+        <div class="modal-content">
+            <span class="close">&times;</span>
+            <h2>Paramètres du site</h2>
+
+            <div class="settings-section">
+                <h3><i class="fas fa-heading"></i> Informations générales</h3>
+                <div class="form-group">
+                    <label>Titre du site (onglet navigateur):</label>
+                    <input type="text" id="siteTitle" placeholder="Mon CV - Portfolio">
+                </div>
+                <div class="form-group">
+                    <label>Description du site (meta):</label>
+                    <textarea id="siteDescription" placeholder="Portfolio et CV de..."></textarea>
+                </div>
+                <div class="form-group">
+                    <label>Mots-clés (séparés par des virgules):</label>
+                    <input type="text" id="siteKeywords" placeholder="développeur, portfolio, cv, web">
+                </div>
+            </div>
+
+            <div class="settings-section">
+                <h3><i class="fas fa-image"></i> Favicon</h3>
+                <div class="form-group">
+                    <label>URL du favicon:</label>
+                    <input type="url" id="faviconUrl" placeholder="https://example.com/favicon.ico">
+                    <small>Format recommandé: .ico, .png (32x32 ou 64x64)</small>
+                </div>
+                <div class="favicon-preview">
+                    <img id="faviconPreview" src="" alt="Aperçu" style="display: none;">
+                </div>
+            </div>
+
+            <div class="settings-section">
+                <h3><i class="fas fa-adjust"></i> Mode sombre/clair</h3>
+                <div class="form-group">
+                    <label>
+                        <input type="checkbox" id="enableThemeToggle">
+                        Activer le bouton de changement de thème
+                    </label>
+                    <small>Permet aux visiteurs de basculer entre mode clair et sombre</small>
+                </div>
+                <div class="form-group">
+                    <label>Thème par défaut:</label>
+                    <select id="defaultTheme">
+                        <option value="dark">Sombre</option>
+                        <option value="light">Clair</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="settings-section">
+                <h3><i class="fas fa-font"></i> Typographie</h3>
+                <div class="form-group">
+                    <label>Police principale:</label>
+                    <select id="fontFamily">
+                        <option value="Inter">Inter (par défaut)</option>
+                        <option value="Roboto">Roboto</option>
+                        <option value="Open Sans">Open Sans</option>
+                        <option value="Poppins">Poppins</option>
+                        <option value="Montserrat">Montserrat</option>
+                        <option value="Lato">Lato</option>
+                    </select>
+                </div>
+            </div>
+
+            <button id="applySiteSettings" class="btn-primary">Appliquer les paramètres</button>
+        </div>
+    </div>
+
+    <!-- Modal Ajout de bloc -->
+    <div id="addBlockModal" class="modal">
+        <div class="modal-content">
+            <span class="close">&times;</span>
+            <h2>Ajouter un nouveau bloc</h2>
+            <select id="blockType">
+                <option value="text">Bloc de texte</option>
+                <option value="experience">Expérience</option>
+                <option value="skill">Compétence</option>
+                <option value="contact">Contact</option>
+                <option value="map">Google Maps</option>
+                <option value="contact-form">Formulaire de contact</option>
+                <option value="gallery">Galerie d'images</option>
+                <option value="timeline">Timeline</option>
+                <option value="progress">Barres de progression</option>
+                <option value="quote">Citation/Témoignage</option>
+                <option value="social">Réseaux sociaux</option>
+            </select>
+            <button id="createBlockBtn" class="btn-primary">Créer</button>
+        </div>
+    </div>
+
+    <!-- Modal Ajout de bloc dans carte -->
+    <div id="addInnerBlockModal" class="modal">
+        <div class="modal-content">
+            <span class="close">&times;</span>
+            <h2>Ajouter un élément dans la carte</h2>
+            <select id="innerBlockType">
+                <option value="text">Paragraphe de texte</option>
+                <option value="list">Liste à puces</option>
+                <option value="experience">Expérience</option>
+                <option value="skill">Compétence</option>
+                <option value="progress-bar">Barre de progression</option>
+                <option value="timeline-item">Élément timeline</option>
+                <option value="image">Image</option>
+            </select>
+            <button id="createInnerBlockBtn" class="btn-primary">Ajouter</button>
+        </div>
+    </div>
+
+    <!-- Contenu du CV -->
+    <div id="cvContent" class="cv-grid">
+        <!-- Header -->
+        <div class="card-wrapper" data-width="full" draggable="false">
+            <header class="cv-header editable-block card" data-block-id="header">
+                <div class="header-content">
+                    <h1 class="editable" contenteditable="false" data-field="name">Jean Dupont</h1>
+                    <p class="title editable" contenteditable="false" data-field="title">Développeur Full Stack</p>
+                    <div class="social-links">
+                        <a href="#" class="editable-link" data-field="linkedin">
+                            <i class="fab fa-linkedin editable-icon" data-icon="fab fa-linkedin"></i>
+                        </a>
+                        <a href="#" class="editable-link" data-field="github">
+                            <i class="fab fa-github editable-icon" data-icon="fab fa-github"></i>
+                        </a>
+                        <a href="#" class="editable-link" data-field="email">
+                            <i class="fas fa-envelope editable-icon" data-icon="fas fa-envelope"></i>
+                        </a>
+                    </div>
+                </div>
+            </header>
+        </div>
+
+        <!-- À propos -->
+        <div class="card-wrapper" data-width="full" draggable="false">
+            <section class="cv-section editable-block card" data-block-id="about">
+                <h2 class="editable" contenteditable="false" data-field="section-title">
+                    <i class="fas fa-user editable-icon" data-icon="fas fa-user"></i> À propos
+                </h2>
+                <p class="editable" contenteditable="false" data-field="description">
+                    Passionné par le développement web avec plus de 5 ans d'expérience dans la création d'applications modernes et performantes. Expert en JavaScript, React, et Node.js.
+                </p>
+            </section>
+        </div>
+
+        <!-- Expérience -->
+        <div class="card-wrapper" data-width="half" draggable="false">
+            <section class="cv-section editable-block card" data-block-id="experience">
+                <h2 class="editable" contenteditable="false" data-field="section-title">
+                    <i class="fas fa-briefcase editable-icon" data-icon="fas fa-briefcase"></i> Expérience
+                </h2>
+                <div class="card-content">
+                    <div class="experience-item editable-block inner-block" data-block-id="exp1">
+                        <h3 class="editable" contenteditable="false" data-field="job-title">Développeur Senior</h3>
+                        <p class="company editable" contenteditable="false" data-field="company">Tech Corp - 2020 à aujourd'hui</p>
+                        <p class="editable" contenteditable="false" data-field="description">
+                            Développement d'applications web complexes avec React et Node.js. Mise en place de l'architecture microservices et gestion d'équipe.
+                        </p>
+                    </div>
+                    <div class="experience-item editable-block inner-block" data-block-id="exp2">
+                        <h3 class="editable" contenteditable="false" data-field="job-title">Développeur Full Stack</h3>
+                        <p class="company editable" contenteditable="false" data-field="company">StartUp Inc - 2018 à 2020</p>
+                        <p class="editable" contenteditable="false" data-field="description">
+                            Création de solutions web innovantes. Stack MERN, intégration d'APIs tierces, optimisation des performances.
+                        </p>
+                    </div>
+                </div>
+            </section>
+        </div>
+
+        <!-- Compétences -->
+        <div class="card-wrapper" data-width="half" draggable="false">
+            <section class="cv-section editable-block card" data-block-id="skills">
+                <h2 class="editable" contenteditable="false" data-field="section-title">
+                    <i class="fas fa-code editable-icon" data-icon="fas fa-code"></i> Compétences
+                </h2>
+                <div class="card-content">
+                    <div class="skills-grid">
+                        <div class="skill-item editable-block inner-block" data-block-id="skill1">
+                            <i class="fab fa-js editable-icon" data-icon="fab fa-js"></i>
+                            <span class="editable" contenteditable="false" data-field="skill-name">JavaScript</span>
+                        </div>
+                        <div class="skill-item editable-block inner-block" data-block-id="skill2">
+                            <i class="fab fa-react editable-icon" data-icon="fab fa-react"></i>
+                            <span class="editable" contenteditable="false" data-field="skill-name">React</span>
+                        </div>
+                        <div class="skill-item editable-block inner-block" data-block-id="skill3">
+                            <i class="fab fa-node editable-icon" data-icon="fab fa-node"></i>
+                            <span class="editable" contenteditable="false" data-field="skill-name">Node.js</span>
+                        </div>
+                        <div class="skill-item editable-block inner-block" data-block-id="skill4">
+                            <i class="fab fa-python editable-icon" data-icon="fab fa-python"></i>
+                            <span class="editable" contenteditable="false" data-field="skill-name">Python</span>
+                        </div>
+                        <div class="skill-item editable-block inner-block" data-block-id="skill5">
+                            <i class="fas fa-database editable-icon" data-icon="fas fa-database"></i>
+                            <span class="editable" contenteditable="false" data-field="skill-name">MongoDB</span>
+                        </div>
+                        <div class="skill-item editable-block inner-block" data-block-id="skill6">
+                            <i class="fab fa-git-alt editable-icon" data-icon="fab fa-git-alt"></i>
+                            <span class="editable" contenteditable="false" data-field="skill-name">Git</span>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </div>
+
+        <!-- Contact -->
+        <div class="card-wrapper" data-width="full" draggable="false">
+            <section class="cv-section editable-block card" data-block-id="contact">
+                <h2 class="editable" contenteditable="false" data-field="section-title">
+                    <i class="fas fa-envelope editable-icon" data-icon="fas fa-envelope"></i> Contact
+                </h2>
+                <div class="card-content">
+                    <div class="contact-info">
+                        <p class="editable" contenteditable="false" data-field="email">
+                            <i class="fas fa-envelope editable-icon" data-icon="fas fa-envelope"></i> jean.dupont@email.com
+                        </p>
+                        <p class="editable" contenteditable="false" data-field="phone">
+                            <i class="fas fa-phone editable-icon" data-icon="fas fa-phone"></i> +33 6 12 34 56 78
+                        </p>
+                        <p class="editable" contenteditable="false" data-field="location">
+                            <i class="fas fa-map-marker-alt editable-icon" data-icon="fas fa-map-marker-alt"></i> Paris, France
+                        </p>
+                    </div>
+                </div>
+            </section>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="firebase-config.js"></script>
+    <script src="script.js"></script>
+</body>
+</html>
